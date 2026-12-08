@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ToolTriage — Agent Security Checkpoint</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">◈</span>
+    <div>
+      <h1>ToolTriage</h1>
+      <p>Security checkpoint for autonomous AI agents</p>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <span id="stop-banner" class="stop-banner hidden">EMERGENCY STOP ACTIVE — ALL ACTIONS BLOCKED</span>
+    <button id="theme-toggle" class="btn ghost" type="button">Light mode</button>
+    <button id="admin-btn" class="btn ghost" type="button">Admin token</button>
+    <button id="emergency-btn" class="btn danger" type="button">Emergency stop</button>
+  </div>
+</header>
+
+{% if demo_token %}
+<div class="demo-banner">Local demo mode: the admin token is the built-in demo token
+(<code>tooltriage-demo-admin</code>). Set <code>TOOLTRIAGE_ADMIN_TOKEN</code> for real use.
+All executions in this app are simulated by a stub executor — nothing real ever runs.</div>
+{% endif %}
+
+<nav class="tabs">
+  <button class="tab active" data-tab="dashboard" type="button">Operations</button>
+  <button class="tab" data-tab="approvals" type="button">Approval Center <span id="approval-count" class="pill"></span></button>
+  <button class="tab" data-tab="policies" type="button">Policies</button>
+  <button class="tab" data-tab="sandbox" type="button">Sandbox</button>
+  <button class="tab" data-tab="audit" type="button">Audit Log</button>
+</nav>
+
+<main>
+  <!-- ============ OPERATIONS ============ -->
+  <section id="tab-dashboard" class="tabpage">
+    <div class="cards">
+      <div class="card"><span class="card-num" id="stat-evals">0</span><span class="card-label">Evaluations</span></div>
+      <div class="card allow"><span class="card-num" id="stat-allow">0</span><span class="card-label">Allowed</span></div>
+      <div class="card deny"><span class="card-num" id="stat-deny">0</span><span class="card-label">Denied</span></div>
+      <div class="card approval"><span class="card-num" id="stat-approval">0</span><span class="card-label">Escalated</span></div>
+      <div class="card"><span class="card-num" id="stat-pending">0</span><span class="card-label">Pending approvals</span></div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <h2>Live activity feed</h2>
+        <ul id="feed" class="feed"></ul>
+      </div>
+      <div>
+        <div class="panel">
+          <h2>Risk distribution</h2>
+          <div id="risk-chart"></div>
+          <p class="hint">Risk explains decisions; deterministic rules make them. A score is a triage signal, not a guarantee.</p>
+        </div>
+        <div class="panel">
+          <h2>Agents</h2>
+          <div id="agents"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ APPROVALS ============ -->
+  <section id="tab-approvals" class="tabpage hidden">
+    <div class="panel">
+      <h2>Human Approval Center</h2>
+      <p class="hint">Approvals are bound to a SHA-256 hash of the exact action payload and expire.
+      Change any field of the action and the approval no longer applies. Approving requires the admin token.</p>
+      <div id="approvals"></div>
+    </div>
+  </section>
+
+  <!-- ============ POLICIES ============ -->
+  <section id="tab-policies" class="tabpage hidden">
+    <div class="grid2">
+      <div class="panel">
+        <h2>Visual policy builder</h2>
+        <form id="policy-form">
+          <label>Name <input id="pf-name" required></label>
+          <label>Effect
+            <select id="pf-effect">
+              <option value="deny">Deny</option>
+              <option value="require_approval">Require approval</option>
+              <option value="allow">Allow</option>
+            </select></label>
+          <label>Priority (lower = cited first within its tier) <input id="pf-priority" type="number" value="100"></label>
+          <label>Agent <input id="pf-agent" placeholder="* or agent name"></label>
+          <label>Tool <input id="pf-tool" placeholder="* or tool name"></label>
+          <label>Action type
+            <select id="pf-type">
+              <option value="">Any</option><option>read</option><option>write</option>
+              <option>delete</option><option>execute</option><option>payment</option><option>network</option>
+            </select></label>
+          <label>Destination domains (comma separated) <input id="pf-domains" placeholder="api.example.com"></label>
+          <label>Path patterns (comma separated globs) <input id="pf-paths" placeholder="*.env, */secrets/*"></label>
+          <label>Min cost ($) <input id="pf-mincost" type="number" step="0.01" placeholder="optional"></label>
+          <label>Max cost ($) <input id="pf-maxcost" type="number" step="0.01" placeholder="optional"></label>
+          <label>Min risk score <input id="pf-riskmin" type="number" placeholder="optional"></label>
+          <label>Min injection severity
+            <select id="pf-injection">
+              <option value="">None</option><option>medium</option><option>high</option><option>critical</option>
+            </select></label>
+          <label>Description <input id="pf-desc"></label>
+          <button class="btn primary" type="submit">Save policy (admin)</button>
+          <span id="pf-msg" class="msg"></span>
+        </form>
+        <h3>Advanced: rule JSON</h3>
+        <p class="hint">Every rule is stored as JSON. Paste a rule object here to create or replace rules directly.</p>
+        <textarea id="policy-json" rows="7" spellcheck="false"></textarea>
+        <button id="policy-json-save" class="btn" type="button">Save JSON rule (admin)</button>
+        <span id="pj-msg" class="msg"></span>
+      </div>
+      <div class="panel">
+        <h2>Active policies</h2>
+        <p class="hint">Decision precedence: any matching DENY wins; then REQUIRE_APPROVAL; then ALLOW; otherwise the default is DENY.</p>
+        <div id="policies"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SANDBOX ============ -->
+  <section id="tab-sandbox" class="tabpage hidden">
+    <div class="grid2">
+      <div class="panel">
+        <h2>Security sandbox <span class="sim-tag">SIMULATED</span></h2>
+        <p class="hint">Pick a seeded scenario or compose your own action. Everything runs through the real
+        policy engine; execution is by the stub executor. Nothing real ever runs.</p>
+        <label>Scenario
+          <select id="sb-scenario"></select></label>
+        <p id="sb-desc" class="hint"></p>
+        <label>Action JSON
+          <textarea id="sb-action" rows="11" spellcheck="false"></textarea></label>
+        <div class="row">
+          <button id="sb-evaluate" class="btn" type="button">Evaluate only</button>
+          <button id="sb-execute" class="btn primary" type="button">Evaluate + execute if allowed</button>
+        </div>
+        <label>Approval ID (after approving in the Approval Center)
+          <input id="sb-approval" placeholder="paste approval ID, then Execute with approval"></label>
+        <button id="sb-exec-approval" class="btn" type="button">Execute with approval</button>
+      </div>
+      <div class="panel">
+        <h2>Checkpoint decision</h2>
+        <div id="sb-result"><p class="hint">No action evaluated yet.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ AUDIT ============ -->
+  <section id="tab-audit" class="tabpage hidden">
+    <div class="panel">
+      <h2>Audit log</h2>
+      <div class="row">
+        <input id="au-agent" placeholder="Filter by agent">
+        <select id="au-decision">
+          <option value="">All decisions</option><option value="allow">allow</option>
+          <option value="deny">deny</option><option value="require_approval">require_approval</option>
+          <option value="executed">executed</option>
+        </select>
+        <button id="au-refresh" class="btn" type="button">Refresh</button>
+        <a class="btn" href="/api/audit/export?format=json">Export JSON</a>
+        <a class="btn" href="/api/audit/export?format=csv">Export CSV</a>
+      </div>
+      <div id="audit"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>ToolTriage is a local-first checkpoint. It enforces the policies you write, for actions that pass
+  through it. It cannot stop actions that bypass the gateway, and no security tool can guarantee safety.
+  Prompt-injection detection is pattern-based and imperfect; deterministic rules are the enforcement.</p>
+</footer>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
