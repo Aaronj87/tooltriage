@@ -11,7 +11,7 @@ suggested GitHub metadata so publication is a copy and paste job later.
 
 RESOLVED (2026-12-08): the project was renamed from the working name
 "AgentShield AI" to **ToolTriage**. The original name was rated AVOID
-in the name check (NAME-CHECK-2026-12-08.md): it is used by Solo.io's
+in the name check: it is used by Solo.io's
 agentshield, a commercial platform at agent-shield.com, a popular
 open-source config auditor, and more, all in AI agent security. A
 round 2 screen of 25 fresh candidates found one fully CLEAR name,
@@ -35,7 +35,7 @@ developer-tools, open-source
 
 ## Before publishing
 
-- [x] Decide the final name (see NAME-CHECK-2026-12-08.md) and rename.
+- [x] Decide the final name and rename.
       Done 2026-12-08: renamed to ToolTriage.
 - [ ] Record real screenshots into docs/screenshots/ and update the README.
 - [ ] Record the animated demo GIF and link it in the README.

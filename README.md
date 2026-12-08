@@ -15,13 +15,12 @@ telemetry, no external calls. Enforcement is deterministic policy rules.
 There is no LLM in the decision path.
 
 > **Rename note.** This project was built under the working name
-> "AgentShield AI." The name check in
-> [NAME-CHECK-2026-12-08.md](NAME-CHECK-2026-12-08.md) rated that name
-> AVOID: the exact name is already used by multiple products and
-> open-source projects in this same niche, including a company-backed
-> one. A second screening round of 25 candidates found one fully clear
-> name, and the project was renamed to **ToolTriage** on 2026-12-08.
-> The research behind the landscape is in [RESEARCH.md](RESEARCH.md).
+> "AgentShield AI." That name was rated AVOID: the exact name is
+> already used by multiple products and open-source projects in this
+> same niche, including a company-backed one. A second screening
+> round of 25 candidates found one fully clear name, and the project
+> was renamed to **ToolTriage** on 2026-12-08. The research behind
+> the landscape is in [RESEARCH.md](RESEARCH.md).
 
 > **What "execution" means here.** The component behind the checkpoint
 > is a **stub executor** that simulates execution and performs no real
@@ -30,26 +29,25 @@ There is no LLM in the decision path.
 > [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for the exact security
 > boundary, including what this cannot protect.
 
-## Screenshots
+## What running the app shows
 
-Screenshots are placeholders for now. Run the app, click through the
-demo scenarios, and replace these with real captures before publishing.
-
-- `docs/screenshots/dashboard.png` (to be recorded): the operations
-  console with decision counters, live feed, risk distribution, and
-  agent spend.
-- `docs/screenshots/approvals.png` (to be recorded): the Approval Center
-  with a pending payment and its payload.
-- `docs/screenshots/sandbox.png` (to be recorded): a denied .env read in
-  the sandbox with its risk breakdown and matched rules.
-- An animated demo GIF is also still to be recorded.
+There are no screenshots in this repository. Run the app and open
+http://127.0.0.1:5000 to see the operations console: decision
+counters, a live feed of evaluations, risk distribution, and agent
+spend. The Approval Center lists pending actions with their payloads,
+the sandbox runs the seeded demo scenarios and shows each decision
+with its risk breakdown and matched rules, and the Audit Log tab
+lists every decision with its reasons.
 
 ## Quick start
 
 ```sh
-./run.sh
+bash run.sh
 # ToolTriage running at http://127.0.0.1:5000
 ```
+
+On Windows, use `run.ps1` from PowerShell (it mirrors `run.sh`), or
+run the app under WSL and use `bash run.sh` there.
 
 Open the dashboard. On first run it seeds four demo agents and nine
 example policies, so the sandbox works immediately:
@@ -70,7 +68,7 @@ labeled demo token `tooltriage-demo-admin` (the UI shows a banner while
 it is in effect). For real use:
 
 ```sh
-TOOLTRIAGE_ADMIN_TOKEN='choose-a-long-random-value' ./run.sh
+TOOLTRIAGE_ADMIN_TOKEN='choose-a-long-random-value' bash run.sh
 ```
 
 ## How a decision is made
@@ -206,7 +204,7 @@ example.
 .venv/bin/python -m pytest tests/ -q
 ```
 
-The suite (57 tests) covers the allow and deny paths, proof that denied
+The suite (58 tests) covers the allow and deny paths, proof that denied
 actions never reach the executor, the full approval flow, payload
 tampering, approval expiry, malformed and unknown requests, fail-closed
 evaluation with a deliberately broken rule, sensitive-path denial, spend

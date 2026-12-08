@@ -529,3 +529,24 @@ def test_sdk_against_live_server(app_instance):
         assert denied["executed"] is False
     finally:
         server.shutdown()
+
+
+# ---------------------------------------------------------------- workspace symlink escape
+
+def test_workspace_symlink_escape_is_outside(tmp_path):
+    from tooltriage.policy import _path_within
+
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "secret.txt").write_text("outside", encoding="utf-8")
+    link = workspace / "escape"
+    try:
+        link.symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlink creation not permitted on this platform")
+    assert _path_within(str(link / "secret.txt"), str(workspace)) is False
+    inside_file = workspace / "notes.txt"
+    inside_file.write_text("inside", encoding="utf-8")
+    assert _path_within(str(inside_file), str(workspace)) is True

@@ -65,9 +65,9 @@ def action_paths(action: dict) -> list[str]:
 
 
 def _path_within(path: str, root: str) -> bool:
-    normalized = os.path.normpath(path)
-    normalized_root = os.path.normpath(root)
-    return normalized == normalized_root or normalized.startswith(normalized_root + os.sep)
+    resolved = os.path.realpath(path)
+    resolved_root = os.path.realpath(root)
+    return resolved == resolved_root or resolved.startswith(resolved_root + os.sep)
 
 
 def rule_matches(rule: dict, action: dict, *, risk_score: int,
